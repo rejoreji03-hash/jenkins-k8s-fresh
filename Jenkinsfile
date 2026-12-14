@@ -12,17 +12,9 @@ pipeline {
 
     stages {
 
-        stage('Checkout Source Code') {
-            steps {
-                checkout scm
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
-                sh '''
-                    docker build -t $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER .
-                '''
+                bat 'docker build -t %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% .'
             }
         }
 
@@ -33,11 +25,9 @@ pipeline {
                     usernameVariable: 'DOCKER_USERNAME',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-                    sh '''
-                        echo "$DOCKER_TOKEN" | docker login \
-                            -u "$DOCKER_USERNAME" --password-stdin
-
-                        docker push $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER
+                    bat '''
+                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USERNAME% --password-stdin
+                        docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
                     '''
                 }
             }
@@ -45,13 +35,9 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
-                sh '''
-                    kubectl set image deployment/$DEPLOYMENT_NAME \
-                        $CONTAINER_NAME=$DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER \
-                        -n $K8S_NAMESPACE
-
-                    kubectl rollout status deployment/$DEPLOYMENT_NAME \
-                        -n $K8S_NAMESPACE --timeout=180s
+                bat '''
+                    kubectl set image deployment/%DEPLOYMENT_NAME% %CONTAINER_NAME%=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% -n %K8S_NAMESPACE%
+                    kubectl rollout status deployment/%DEPLOYMENT_NAME% -n %K8S_NAMESPACE% --timeout=180s
                 '''
             }
         }
@@ -59,7 +45,7 @@ pipeline {
 
     post {
         always {
-            sh 'docker logout || true'
+            bat 'docker logout'
         }
     }
 }
