@@ -38,6 +38,7 @@ pipeline {
 
                     echo Checking application namespace...
                     kubectl get pods -n %K8S_NAMESPACE%
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
@@ -64,7 +65,8 @@ pipeline {
                 )]) {
                     bat '''
                         @echo off
-                        echo %DOCKER_TOKEN% | docker login -u "%DOCKER_USERNAME%" --password-stdin
+
+                        powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | docker login -u $env:DOCKER_USERNAME --password-stdin; exit $LASTEXITCODE"
 
                         if errorlevel 1 exit /b 1
 
@@ -93,6 +95,7 @@ pipeline {
                     if errorlevel 1 exit /b 1
 
                     echo Deployment completed!
+
                     kubectl get pods -n %K8S_NAMESPACE%
                     kubectl get services -n %K8S_NAMESPACE%
                 '''
